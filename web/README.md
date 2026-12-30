@@ -26,6 +26,22 @@ Open http://127.0.0.1:4173/map. Local mode has one local owner, binds to loopbac
 
 Alternatively `docker compose up --build` provides the same loopback-only workspace and a durable named volume. Docker execution has not been verified on this machine.
 
+## Native-status checklist for restoration planting
+
+This optional offline helper prepares the `species` and `native_status_source` fields of a restoration-planting treatment. It does not assess a species, verify a checklist's scope or establish site suitability.
+
+Start with a user-supplied regional checklist, such as a state flora or the [USDA PLANTS database](https://plants.usda.gov/). Check the geography, source date, reuse terms and native status before preparing a CSV with headers `name,native`. Use scientific names and literal `true`/`TRUE` (native to the relevant region) or `false`/`FALSE` (not native). Uppercase values exported by spreadsheets are accepted; other spellings and codes are rejected. The [USDA help](https://plants.usda.gov/assets/docs/PLANTS_Help_Document_2022.pdf#page=17) explains state searches; occurrence and broader regional native status are not proof of nativity in your state or site. Review them separately, do not auto-map unknown or ambiguous codes. USDA state-search lists can include scientific names with authorship (for example, `Abies fraseri (Pursh) Poir.`) and do not provide the required `native` boolean column. Prepare the name column by reviewing and removing authorship where appropriate so names match the planting list exactly; add the boolean column using verified regional native-status evidence, not occurrence alone. The helper does not remove authorship automatically. The output is only as good as the checklist. Keep real checklists and planting data outside the repository.
+
+From `web/`, run:
+
+```sh
+node scripts/native-status.mjs planting.txt checklist.csv treatment-species.json "Regional checklist name" 2026-01-01
+```
+
+For a planting CSV with a header called `scientific_name`, add `--column scientific_name` at the end. Text input lists one scientific name per line. CSV supports quoted comma-separated fields. The helper trims leading/trailing whitespace and compares exact names; it does not guess synonyms, fuzzy-correct, or change case. It refuses invalid or conflicting checklist statuses, blank names, malformed rows, 0 or more than 200 planting entries, and any unmatched names (listed on stderr). It exits nonzero without creating an output when validation fails, and never overwrites a file. Known non-native species remain `native: false`. Provide the actual checklist date (YYYY-MM-DD); the supplied source name and date are recorded, not independently verified.
+
+Use the resulting fields only after checking the geographic provenance. See [dfm-core's native planting rule](../packages/dfm-core/README.md#native-old-growth-not-plantations); a corridor planting recorded with any non-native species is not permitted by that rule. No claim is made about field ecology or regulatory compliance.
+
 ## Hosted private website
 
 The current Sites deployment serves a bundled Worker with a D1 database. Authentication uses the platform's authenticated user ID, and every API query is scoped to that owner. Mutations require a same-origin JSON request. The original informational website and mapping UI are preserved. Sites applies the committed Drizzle migrations before deployment. Never expose the Worker through a route that bypasses the Sites authenticated gateway or trusts browser-supplied identity headers.
